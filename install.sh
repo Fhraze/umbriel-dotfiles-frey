@@ -11,7 +11,7 @@ ASSUME_YES=0
 PACKAGES=(
   kitty fastfetch grim slurp wl-clipboard brightnessctl
   fuzzel fish git neovim thunar starship
-  noctalia-git umbriel-nightly
+  noctalia-git umbriel
 )
 
 PLUGINS=(
@@ -66,8 +66,7 @@ check_env() {
   [ -f /etc/os-release ] || err "cannot detect the OS"
   # shellcheck disable=SC1091
   . /etc/os-release
-  [ "${ID:-}" = "fedora" ] || err "Fedora only (detected: ${PRETTY_NAME:-unknown})"
-  command -v dnf >/dev/null || err "dnf not found"
+  [ "${ID:-}" = "artix" ] || err "Made for Artix (detected: ${PRETTY_NAME:-unknown})"
   command -v sudo >/dev/null || err "sudo not found"
   [ -d "$REPO_DIR/config" ] || err "config/ not found in $REPO_DIR"
 }
@@ -76,25 +75,17 @@ confirm() {
   [ "$ASSUME_YES" -eq 1 ] && return 0
   echo "This will:"
   if [ "$NO_PACKAGES" -eq 0 ]; then
-    echo "  - enable the third-party COPR lionheartp/Hyprland and the Terra repo"
+    echo "  - install required packages with pacman pkg manager"
   fi
-  echo "  - replace your kitty, nvim, fuzzel, fastfetch, Thunar, umbriel and noctalia configs"
+  echo "  - replace your fuzzel, Thunar, umbriel and noctalia configs"
   echo "  - keep backups in $BACKUP_DIR"
   read -rp "Continue? [y/N] " ans
   [[ "$ans" =~ ^[Yy]$ ]] || err "aborted"
 }
 
 install_packages() {
-  log "Enabling repos"
-  sudo dnf install -y 'dnf-command(copr)'
-  sudo dnf copr enable -y lionheartp/Hyprland
-  if ! rpm -q terra-release >/dev/null 2>&1; then
-    sudo dnf install -y --nogpgcheck \
-      --repofrompath 'terra,https://repos.fyralabs.com/terra$releasever' terra-release
-  fi
-
   log "Installing packages"
-  sudo dnf install -y "${PACKAGES[@]}"
+  sudo pacman -Syy "${PACKAGES[@]}"
 }
 
 backup() {
@@ -131,7 +122,6 @@ install_file() {
 
 install_configs() {
   install_dir config/umbriel "$HOME/.config/umbriel"
-  install_dir config/fastfetch "$HOME/.config/fastfetch"
   install_dir config/fuzzel "$HOME/.config/fuzzel"
   install_dir config/Thunar "$HOME/.config/Thunar"
   install_file config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml \
